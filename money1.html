@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>한 달 소비 점검표</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+/* =========================================================
+   디자인 토큰 (색상은 여기서만 바꾸면 전체에 반영)
+   ========================================================= */
+:root {
+  --bg: #EEF3F1;
+  --card: #FFFFFF;
+  --surface: #F6F9F8;
+  --line: #DDE6E2;
+  --text: #1F2A27;
+  --text-2: #5B6B66;
+  --text-3: #8F9C98;
+  --accent: #1F9D7A;
+  --accent-strong: #157A5E;
+  --accent-soft: #E3F4EE;
+  --g-fixed: #4C6EF5;
+  --g-daily: #1F9D7A;
+  --g-life: #E08A1E;
+  --g-social: #C2477A;
+  --ok: #1F9D7A;   --ok-bg: #E7F6F0;
+  --warn: #C98A12; --warn-bg: #FBF4E3;
+  --bad: #D2453D;  --bad-bg: #FCEDEC;
+  --shadow: 0 6px 28px rgba(20, 60, 50, .08);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111715; --card: #18201E; --surface: #1F2926; --line: #2E3A37;
+    --text: #E6EEEB; --text-2: #A7B5B0; --text-3: #73827D;
+    --accent: #3CC39C; --accent-strong: #5FD6B2; --accent-soft: #1C3530;
+    --ok-bg: #15302A; --warn-bg: #33291A; --bad-bg: #3A1E1D;
+    --shadow: none;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111715; --card: #18201E; --surface: #1F2926; --line: #2E3A37;
+  --text: #E6EEEB; --text-2: #A7B5B0; --text-3: #73827D;
+  --accent: #3CC39C; --accent-strong: #5FD6B2; --accent-soft: #1C3530;
+  --ok-bg: #15302A; --warn-bg: #33291A; --bad-bg: #3A1E1D;
+  --shadow: none;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', sans-serif;
+  background: var(--bg); color: var(--text);
+  font-size: 15px; line-height: 1.55; padding: 28px 16px 60px;
+  -webkit-font-smoothing: antialiased;
+}
+button, input, textarea { font: inherit; color: inherit; }
+
+.wrap { max-width: 720px; margin: 0 auto; background: var(--card); border-radius: 18px; padding: 32px 28px; box-shadow: var(--shadow); }
+
+/* 헤더 */
+.top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 20px; }
+.eyebrow { font-size: 12px; font-weight: 700; color: var(--accent); letter-spacing: .06em; }
+h1 { font-size: 26px; font-weight: 800; letter-spacing: -.02em; margin: 4px 0 6px; }
+.lead { color: var(--text-2); font-size: 14px; }
+.theme-btn { border: 1px solid var(--line); background: var(--surface); border-radius: 10px; width: 36px; height: 36px; cursor: pointer; flex-shrink: 0; }
+
+/* 진행 바 */
+.progress { position: sticky; top: 10px; z-index: 5; display: flex; align-items: center; gap: 12px;
+  background: color-mix(in srgb, var(--surface) 88%, transparent); backdrop-filter: blur(8px);
+  border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; margin-bottom: 26px; font-size: 13px; color: var(--text-2); }
+.progress-track { flex: 1; height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
+.progress-fill { height: 100%; width: 0; background: var(--accent); transition: width .3s ease; }
+.progress b { color: var(--accent-strong); }
+
+/* 섹션 */
+.section { margin-bottom: 34px; }
+.section-head { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+.badge { width: 26px; height: 26px; border-radius: 8px; background: var(--accent); color: #fff; font-weight: 800; font-size: 13px; display: grid; place-items: center; }
+.section h2 { font-size: 18px; font-weight: 800; letter-spacing: -.01em; }
+.section-desc { color: var(--text-3); font-size: 13px; margin: 0 0 14px 36px; }
+
+.label { display: block; font-size: 13.5px; font-weight: 700; margin-bottom: 6px; }
+.field { margin-bottom: 16px; }
+
+.money { display: flex; align-items: center; gap: 4px; border: 1.5px solid var(--line); border-radius: 10px; padding: 8px 12px; background: var(--card); transition: border-color .15s, background .15s; }
+.money:focus-within { border-color: var(--accent); background: var(--accent-soft); }
+.money input { flex: 1; min-width: 0; border: 0; background: transparent; text-align: right; font-weight: 700; outline: none; }
+.money .unit { font-size: 12px; color: var(--text-2); }
+.money.lg input { font-size: 18px; font-weight: 800; }
+
+/* 저축률 */
+.rate-box { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px 12px; }
+.rate-value { display: flex; justify-content: center; align-items: baseline; gap: 2px; margin-bottom: 12px; }
+.rate-value input { width: 70px; text-align: center; font-size: 38px; font-weight: 800; color: var(--accent-strong); background: transparent; border: 0; border-bottom: 2px solid var(--line); outline: none; }
+.rate-value input:focus { border-bottom-color: var(--accent); }
+.rate-value span { font-size: 26px; font-weight: 800; color: var(--accent-strong); }
+input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 8px; border-radius: 4px; background: var(--line); outline: none; cursor: pointer; }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; border-radius: 50%; background: var(--accent); border: 3px solid var(--card); box-shadow: 0 2px 8px rgba(0,0,0,.2); }
+input[type=range]::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: var(--accent); border: 3px solid var(--card); }
+.ticks { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-3); margin-top: 6px; }
+
+/* 카테고리 그룹 */
+.group { background: var(--surface); border-radius: 12px; padding: 12px 14px; margin-bottom: 12px; border-left: 4px solid var(--gc, var(--accent)); }
+.group-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
+.group-title { font-weight: 800; font-size: 14.5px; }
+.group-sum { font-size: 12.5px; color: var(--text-2); font-weight: 600; }
+.row { display: grid; grid-template-columns: 110px 1fr 130px 28px; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px dashed var(--line); }
+.row:last-of-type { border-bottom: 0; }
+.row .name { border: 0; border-bottom: 1.5px solid transparent; background: transparent; font-weight: 600; font-size: 13.5px; padding: 2px 2px; outline: none; min-width: 0; }
+.row .name:hover { border-bottom-color: var(--line); }
+.row .name:focus { border-bottom-color: var(--accent); }
+.bar { position: relative; height: 16px; background: var(--card); border: 1px solid var(--line); border-radius: 5px; overflow: hidden; }
+.bar i { display: block; height: 100%; width: 0; background: var(--gc, var(--accent)); opacity: .55; transition: width .35s ease; }
+.bar i.max { opacity: 1; }
+.bar em { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); font-style: normal; font-size: 10.5px; font-weight: 700; color: var(--text-2); background: var(--card); padding: 0 4px; border-radius: 4px; line-height: 1.3; }
+.bar em:empty { display: none; }
+.row .money { padding: 5px 9px; border-radius: 8px; }
+.row .money input { font-size: 14px; }
+.del { width: 28px; height: 28px; border: 0; background: transparent; color: var(--text-3); border-radius: 6px; cursor: pointer; font-size: 17px; }
+.del:hover { background: var(--bad-bg); color: var(--bad); }
+.add { width: 100%; margin-top: 8px; padding: 8px; border: 1.5px dashed var(--line); background: transparent; border-radius: 9px; color: var(--text-2); font-weight: 700; font-size: 12.5px; cursor: pointer; }
+.add:hover { border-color: var(--accent); color: var(--accent-strong); }
+
+/* 결과 */
+.stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 14px; }
+.stat { background: var(--surface); border: 1px solid var(--line); border-radius: 11px; padding: 12px 14px; }
+.stat small { display: block; font-size: 12px; font-weight: 700; color: var(--text-2); margin-bottom: 2px; }
+.stat b { font-size: 19px; font-weight: 800; letter-spacing: -.01em; }
+.stat .u { font-size: 12px; font-weight: 600; color: var(--text-2); margin-left: 2px; }
+.stat.key { background: var(--accent-soft); border-color: transparent; }
+.stat.key b { color: var(--accent-strong); }
+
+.verdict { border: 2px solid var(--line); border-radius: 14px; padding: 20px; text-align: center; transition: all .25s; }
+.verdict .v-sub { font-size: 12px; font-weight: 700; color: var(--text-3); letter-spacing: .04em; }
+.verdict .v-title { font-size: 21px; font-weight: 800; margin: 4px 0; }
+.verdict .v-amount { font-size: 30px; font-weight: 800; letter-spacing: -.02em; margin: 4px 0 8px; }
+.verdict .v-desc { font-size: 13.5px; color: var(--text-2); }
+.verdict.ok { border-color: var(--ok); background: var(--ok-bg); }
+.verdict.warn { border-color: var(--warn); background: var(--warn-bg); }
+.verdict.bad { border-color: var(--bad); background: var(--bad-bg); }
+.verdict.ok .v-title, .verdict.ok .v-amount { color: var(--ok); }
+.verdict.warn .v-title, .verdict.warn .v-amount { color: var(--warn); }
+.verdict.bad .v-title, .verdict.bad .v-amount { color: var(--bad); }
+
+.panel { margin-top: 14px; background: var(--surface); border-radius: 12px; padding: 14px 16px; }
+.panel h3 { font-size: 14px; font-weight: 800; margin-bottom: 8px; }
+.top-item { display: flex; align-items: center; gap: 8px; background: var(--card); border-radius: 8px; padding: 8px 12px; margin-bottom: 6px; font-size: 13.5px; }
+.top-item .rk { font-weight: 800; color: var(--accent-strong); width: 18px; }
+.top-item .nm { flex: 1; font-weight: 600; }
+.top-item .am { font-weight: 800; }
+.top-item .pc { font-size: 12px; color: var(--text-2); width: 48px; text-align: right; }
+textarea.note { width: 100%; min-height: 80px; resize: vertical; border: 1.5px solid var(--line); border-radius: 9px; padding: 10px 12px; background: var(--card); font-size: 13.5px; outline: none; }
+textarea.note:focus { border-color: var(--accent); }
+
+.actions { display: flex; gap: 10px; justify-content: center; margin-top: 28px; flex-wrap: wrap; }
+.btn { padding: 13px 22px; border-radius: 11px; font-weight: 700; font-size: 14px; cursor: pointer; border: 1.5px solid var(--line); background: var(--card); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; min-width: 190px; }
+.btn.primary:hover { background: var(--accent-strong); }
+.btn:disabled { opacity: .6; cursor: wait; }
+
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 80px); opacity: 0; background: #1F2A27; color: #fff; padding: 10px 16px; border-radius: 9px; font-size: 13px; font-weight: 600; transition: all .3s; pointer-events: none; }
+.toast.show { transform: translate(-50%, 0); opacity: 1; }
+
+.capturing .progress, .capturing .actions, .capturing .theme-btn, .capturing .add, .capturing .del { display: none !important; }
+
+@media (max-width: 600px) {
+  body { padding: 14px 8px 40px; }
+  .wrap { padding: 22px 16px; border-radius: 14px; }
+  h1 { font-size: 22px; }
+  .row { grid-template-columns: 1fr 120px 28px; gap: 6px; }
+  .row .bar { grid-column: 1 / -1; grid-row: 2; height: 12px; }
+  .stat b { font-size: 16px; }
+  .verdict .v-amount { font-size: 25px; }
+  .actions { flex-direction: column; }
+  .btn { width: 100%; }
+}
+@media print {
+  body { background: #fff; padding: 0; }
+  .wrap { box-shadow: none; }
+  .progress, .actions, .theme-btn { display: none; }
+}
+</style>
+</head>
+<body>
+
+<main class="wrap" id="sheet">
+  <header class="top">
+    <div>
+      <div class="eyebrow">MONTHLY SPENDING CHECK</div>
+      <h1>한 달 소비 점검표</h1>
+      <p class="lead">수입·목표 저축률·지출만 넣으면, 목표까지 얼마가 남았는지 바로 알려드려요.</p>
+    </div>
+    <button class="theme-btn" id="theme-btn" type="button" aria-label="테마 전환">◐</button>
+  </header>
+
+  <div class="progress">
+    <span><b id="p-done">0</b>/<span id="p-total">0</span></span>
+    <div class="progress-track"><div class="progress-fill" id="p-fill"></div></div>
+    <span id="p-pct">0%</span>
+  </div>
+
+  <!-- 1. 수입 & 목표 -->
+  <section class="section">
+    <div class="section-head"><div class="badge">1</div><h2>수입과 목표 저축률</h2></div>
+    <p class="section-desc">저축할 몫을 먼저 정해두고, 나머지 안에서 쓰는 게 핵심이에요.</p>
+
+    <div class="field">
+      <label class="label" for="income">월 실수령액 (세후)</label>
+      <div class="money lg"><input id="income" type="text" inputmode="numeric" placeholder="0" data-money><span class="unit">원</span></div>
+    </div>
+
+    <div class="field">
+      <label class="label" for="rate-num">목표 저축률</label>
+      <div class="rate-box">
+        <div class="rate-value"><input id="rate-num" type="text" inputmode="numeric" maxlength="2"><span>%</span></div>
+        <input id="rate-range" type="range" step="1">
+        <div class="ticks" id="rate-ticks"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. 지출 -->
+  <section class="section">
+    <div class="section-head"><div class="badge">2</div><h2>카테고리별 지출</h2></div>
+    <p class="section-desc">지난달 카드·계좌 내역을 보면서 채워보세요. 항목 이름은 눌러서 바꿀 수 있어요.</p>
+    <div id="groups"></div>
+  </section>
+
+  <!-- 3. 결과 -->
+  <section class="section">
+    <div class="section-head"><div class="badge">3</div><h2>진단 결과</h2></div>
+    <p class="section-desc">입력하는 대로 자동 계산돼요.</p>
+
+    <div class="stats">
+      <div class="stat"><small>월 수입</small><b id="s-income">0</b><span class="u">원</span></div>
+      <div class="stat"><small>총 지출</small><b id="s-expense">0</b><span class="u">원</span></div>
+      <div class="stat"><small>지금 남는 돈</small><b id="s-left">0</b><span class="u">원 (<span id="s-left-rate">0</span>%)</span></div>
+      <div class="stat key"><small>목표 저축액</small><b id="s-target">0</b><span class="u">원</span></div>
+    </div>
+
+    <div class="verdict" id="verdict">
+      <div class="v-sub" id="v-sub">수입과 지출을 입력해주세요</div>
+      <div class="v-title" id="v-title">—</div>
+      <div class="v-amount" id="v-amount" hidden></div>
+      <div class="v-desc" id="v-desc">결과가 여기에 표시돼요</div>
+    </div>
+
+    <div class="panel" id="top-panel" hidden>
+      <h3>가장 많이 쓴 곳 TOP 3</h3>
+      <div id="top-list"></div>
+    </div>
+
+    <div class="panel">
+      <h3>다음 달에 줄여볼 것</h3>
+      <textarea class="note" id="note" placeholder="예) 배달 주 4회 → 2회 / 안 보는 구독 1개 해지"></textarea>
+    </div>
+  </section>
+
+  <div class="actions">
+    <button class="btn" id="btn-reset" type="button">초기화</button>
+    <button class="btn primary" id="btn-image" type="button">이미지로 저장</button>
+  </div>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* =========================================================
+   1) 설정 — 기능 확장 시 주로 여기만 수정
+   ========================================================= */
+const CONFIG = {
+  storageKey: 'spending-check',
+  schemaVersion: 1,
+  rate: { min: 10, max: 99, default: 20, ticks: [10, 30, 50, 70, 99] },
+  // 부족액이 수입의 이 비율 이하이면 "거의 달성"(노랑)
+  nearThreshold: 0.1,
+  topN: 3,
+  groups: [
+    { key: 'fixed',  title: '고정비',      color: 'var(--g-fixed)',  defaults: ['월세·관리비', '통신비', '구독 서비스', '보험'] },
+    { key: 'daily',  title: '생활비',      color: 'var(--g-daily)',  defaults: ['식비', '배달·외식', '카페·간식', '교통'] },
+    { key: 'life',   title: '취미·자기관리', color: 'var(--g-life)',   defaults: ['쇼핑·뷰티', '여가·여행', '배움'] },
+    { key: 'social', title: '관계',        color: 'var(--g-social)', defaults: ['경조사·선물', '모임'] },
+  ],
+};
+
+/* =========================================================
+   2) 상태 — 화면은 항상 state로부터 그려짐
+   ========================================================= */
+let state = loadState() || defaultState();
+
+function defaultState() {
+  let n = 0;
+  return {
+    v: CONFIG.schemaVersion,
+    income: 0,
+    rate: CONFIG.rate.default,
+    note: '',
+    items: CONFIG.groups.flatMap(g => g.defaults.map(name => ({ id: 'i' + (++n), group: g.key, name, amount: 0 }))),
+  };
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(CONFIG.storageKey);
+    if (!raw) return null;
+    return migrate(JSON.parse(raw));
+  } catch (e) { return null; }
+}
+
+// 저장 형식이 바뀌면 여기서 이전 데이터를 변환
+function migrate(data) {
+  if (!data || !Array.isArray(data.items)) return null;
+  return data;
+}
+
+let saveTimer;
+function save() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    try { localStorage.setItem(CONFIG.storageKey, JSON.stringify(state)); } catch (e) {}
+  }, 300);
+}
+
+/* =========================================================
+   3) 계산 — 순수 함수 (DOM과 분리되어 있어 재사용/테스트 쉬움)
+   ========================================================= */
+function compute(s) {
+  const total = s.items.reduce((a, it) => a + it.amount, 0);
+  const target = Math.round(s.income * s.rate / 100);
+  const left = s.income - total;
+  const leftRate = s.income > 0 ? Math.round(left / s.income * 1000) / 10 : 0;
+  const budget = s.income - target;          // 목표를 지키며 쓸 수 있는 돈
+  const gap = total - budget;                // 양수면 초과
+  const max = Math.max(0, ...s.items.map(it => it.amount));
+  const byGroup = Object.fromEntries(CONFIG.groups.map(g => [g.key, 0]));
+  s.items.forEach(it => { byGroup[it.group] = (byGroup[it.group] || 0) + it.amount; });
+
+  let status = 'empty';
+  if (s.income > 0 && total > 0) {
+    status = gap <= 0 ? 'ok' : gap <= s.income * CONFIG.nearThreshold ? 'warn' : 'bad';
+  }
+  const top = s.items.filter(it => it.amount > 0).sort((a, b) => b.amount - a.amount).slice(0, CONFIG.topN);
+  return { total, target, left, leftRate, budget, gap, max, byGroup, status, top };
+}
+
+/* =========================================================
+   4) 유틸
+   ========================================================= */
+const $ = (sel, el = document) => el.querySelector(sel);
+const won = n => Math.round(n).toLocaleString('ko-KR');
+const digits = v => String(v ?? '').replace(/\D/g, '');
+const toNum = v => { const d = digits(v); return d ? parseInt(d, 10) : 0; };
+const fmt = v => { const d = digits(v); return d ? parseInt(d, 10).toLocaleString('ko-KR') : ''; };
+const clampRate = n => Math.min(CONFIG.rate.max, Math.max(CONFIG.rate.min, isNaN(n) ? CONFIG.rate.min : n));
+const uid = () => 'i' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+// 입력 중 콤마 자동 삽입 + 커서 위치 유지
+function liveFormat(input) {
+  const pos = input.selectionStart ?? input.value.length;
+  const digitsBefore = digits(input.value.slice(0, pos)).length;
+  input.value = fmt(input.value);
+  let seen = 0, cursor = 0;
+  for (let i = 0; i < input.value.length && seen < digitsBefore; i++) {
+    if (/\d/.test(input.value[i])) seen++;
+    cursor = i + 1;
+  }
+  try { input.setSelectionRange(cursor, cursor); } catch (e) {}
+}
+
+function toast(msg) {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toast.t);
+  toast.t = setTimeout(() => t.classList.remove('show'), 1800);
+}
+
+/* =========================================================
+   5) 렌더링
+   ========================================================= */
+// 구조 렌더 (항목 추가/삭제 시에만)
+function renderGroups() {
+  const root = $('#groups');
+  root.innerHTML = '';
+  CONFIG.groups.forEach(g => {
+    const box = document.createElement('div');
+    box.className = 'group';
+    box.style.setProperty('--gc', g.color);
+    box.innerHTML = `<div class="group-head"><span class="group-title"></span><span class="group-sum" data-gsum="${g.key}"></span></div>`;
+    $('.group-title', box).textContent = g.title;
+
+    state.items.filter(it => it.group === g.key).forEach(it => box.appendChild(renderRow(it)));
+
+    const add = document.createElement('button');
+    add.type = 'button'; add.className = 'add'; add.textContent = '+ 항목 추가';
+    add.addEventListener('click', () => addItem(g.key));
+    box.appendChild(add);
+    root.appendChild(box);
+  });
+}
+
+function renderRow(it) {
+  const row = document.createElement('div');
+  row.className = 'row';
+  row.dataset.id = it.id;
+  row.innerHTML = `
+    <input class="name" type="text" placeholder="항목명" aria-label="항목명">
+    <div class="bar"><i></i><em></em></div>
+    <div class="money"><input type="text" inputmode="numeric" placeholder="0" aria-label="금액"><span class="unit">원</span></div>
+    <button class="del" type="button" aria-label="삭제">×</button>`;
+  const nameEl = $('.name', row), amtEl = $('.money input', row);
+  nameEl.value = it.name;
+  amtEl.value = it.amount ? fmt(it.amount) : '';
+
+  nameEl.addEventListener('input', () => { it.name = nameEl.value; update(); });
+  amtEl.addEventListener('input', () => { liveFormat(amtEl); it.amount = toNum(amtEl.value); update(); });
+  $('.del', row).addEventListener('click', () => removeItem(it.id));
+  return row;
+}
+
+// 값 렌더 (입력할 때마다 — 입력칸은 다시 만들지 않아 포커스 유지)
+function update() {
+  const r = compute(state);
+
+  $('#s-income').textContent = won(state.income);
+  $('#s-expense').textContent = won(r.total);
+  $('#s-left').textContent = won(r.left);
+  $('#s-left-rate').textContent = r.leftRate;
+  $('#s-target').textContent = won(r.target);
+
+  // 막대
+  state.items.forEach(it => {
+    const row = document.querySelector(`.row[data-id="${it.id}"]`);
+    if (!row) return;
+    const bar = $('.bar i', row);
+    bar.style.width = (r.max ? it.amount / r.max * 100 : 0) + '%';
+    bar.classList.toggle('max', it.amount > 0 && it.amount === r.max);
+    $('.bar em', row).textContent = r.total && it.amount ? (it.amount / r.total * 100).toFixed(1) + '%' : '';
+  });
+  CONFIG.groups.forEach(g => {
+    const el = document.querySelector(`[data-gsum="${g.key}"]`);
+    if (el) el.textContent = r.byGroup[g.key] ? won(r.byGroup[g.key]) + '원' : '';
+  });
+
+  renderVerdict(r);
+  renderTop(r);
+  renderProgress(r);
+  save();
+}
+
+const VERDICTS = {
+  empty: () => ({ sub: '수입과 지출을 입력해주세요', title: '—', amount: null, desc: '결과가 여기에 표시돼요' }),
+  ok: (r, s) => ({
+    sub: `목표 저축률 ${s.rate}% 달성 가능`,
+    title: '목표 달성!',
+    amount: r.gap < 0 ? `+${won(-r.gap)}원 여유` : '딱 맞아요',
+    desc: '남는 금액은 비상금이나 추가 저축으로 옮겨두면 좋아요.',
+  }),
+  warn: (r, s) => ({
+    sub: '조금만 더!',
+    title: '목표까지 거의 다 왔어요',
+    amount: `${won(r.gap)}원`,
+    desc: `한 달에 <b>${won(r.gap)}원</b>만 줄이면 저축률 ${s.rate}%를 지킬 수 있어요.`,
+  }),
+  bad: (r, s) => ({
+    sub: `현재 ${r.leftRate}% / 목표 ${s.rate}%`,
+    title: '지출 조정이 필요해요',
+    amount: `${won(r.gap)}원`,
+    desc: `목표를 지키려면 한 달에 <b>${won(r.gap)}원</b>을 줄여야 해요. 아래 TOP 3부터 살펴보세요.`,
+  }),
+};
+
+function renderVerdict(r) {
+  const v = VERDICTS[r.status](r, state);
+  const box = $('#verdict');
+  box.className = 'verdict' + (r.status === 'empty' ? '' : ' ' + r.status);
+  $('#v-sub').textContent = v.sub;
+  $('#v-title').textContent = v.title;
+  $('#v-amount').hidden = !v.amount;
+  $('#v-amount').textContent = v.amount || '';
+  $('#v-desc').innerHTML = v.desc; // 내부 고정 문구 + 숫자만 포함
+}
+
+function renderTop(r) {
+  const panel = $('#top-panel'), list = $('#top-list');
+  const show = (r.status === 'warn' || r.status === 'bad') && r.top.length > 0;
+  panel.hidden = !show;
+  if (!show) return;
+  list.innerHTML = '';
+  r.top.forEach((it, i) => {
+    const el = document.createElement('div');
+    el.className = 'top-item';
+    el.innerHTML = '<span class="rk"></span><span class="nm"></span><span class="am"></span><span class="pc"></span>';
+    $('.rk', el).textContent = i + 1;
+    $('.nm', el).textContent = it.name || '(이름 없음)';
+    $('.am', el).textContent = won(it.amount) + '원';
+    $('.pc', el).textContent = (it.amount / r.total * 100).toFixed(1) + '%';
+    list.appendChild(el);
+  });
+}
+
+// 진행도 체크리스트 — 항목을 늘리려면 배열에 추가
+const PROGRESS_CHECKS = [
+  s => s.income > 0,
+  s => s.rate >= CONFIG.rate.min,
+  s => s.items.some(it => it.amount > 0),
+  (s, r) => r.status !== 'empty',
+  s => s.note.trim().length > 1,
+];
+function renderProgress(r) {
+  const done = PROGRESS_CHECKS.filter(fn => fn(state, r)).length;
+  const total = PROGRESS_CHECKS.length;
+  const pct = Math.round(done / total * 100);
+  $('#p-done').textContent = done;
+  $('#p-total').textContent = total;
+  $('#p-pct').textContent = pct + '%';
+  $('#p-fill').style.width = pct + '%';
+}
+
+/* =========================================================
+   6) 동작
+   ========================================================= */
+function addItem(group) {
+  const it = { id: uid(), group, name: '', amount: 0 };
+  state.items.push(it);
+  renderGroups();
+  update();
+  $(`.row[data-id="${it.id}"] .name`)?.focus();
+}
+
+function removeItem(id) {
+  state.items = state.items.filter(it => it.id !== id);
+  renderGroups();
+  update();
+}
+
+function setRate(n, from) {
+  state.rate = clampRate(n);
+  if (from !== 'num') $('#rate-num').value = state.rate;
+  const range = $('#rate-range');
+  range.value = state.rate;
+  const p = (state.rate - CONFIG.rate.min) / (CONFIG.rate.max - CONFIG.rate.min) * 100;
+  range.style.background = `linear-gradient(to right, var(--accent) ${p}%, var(--line) ${p}%)`;
+}
+
+function bindStatic() {
+  const income = $('#income');
+  income.value = state.income ? fmt(state.income) : '';
+  income.addEventListener('input', () => { liveFormat(income); state.income = toNum(income.value); update(); });
+
+  const range = $('#rate-range'), num = $('#rate-num');
+  range.min = CONFIG.rate.min; range.max = CONFIG.rate.max;
+  $('#rate-ticks').innerHTML = CONFIG.rate.ticks.map(t => `<span>${t}%</span>`).join('');
+  range.addEventListener('input', () => { setRate(+range.value); update(); });
+  num.addEventListener('input', () => {
+    num.value = digits(num.value).slice(0, 2);
+    const n = parseInt(num.value, 10);
+    if (n >= CONFIG.rate.min && n <= CONFIG.rate.max) { setRate(n, 'num'); update(); }
+  });
+  num.addEventListener('blur', () => { setRate(parseInt(num.value, 10)); update(); });
+  setRate(state.rate);
+
+  const note = $('#note');
+  note.value = state.note;
+  note.addEventListener('input', () => { state.note = note.value; update(); });
+
+  $('#btn-reset').addEventListener('click', () => {
+    if (!confirm('입력한 내용을 모두 지울까요?')) return;
+    state = defaultState();
+    try { localStorage.removeItem(CONFIG.storageKey); } catch (e) {}
+    bindValues();
+    renderGroups();
+    update();
+    toast('초기화했어요');
+  });
+
+  $('#btn-image').addEventListener('click', saveImage);
+
+  // 테마 전환 (시스템 → 라이트 → 다크 순환)
+  const THEMES = [null, 'light', 'dark'];
+  let ti = 0;
+  try { ti = Math.max(0, THEMES.indexOf(localStorage.getItem(CONFIG.storageKey + ':theme'))); } catch (e) {}
+  const applyTheme = () => {
+    const t = THEMES[ti];
+    if (t) document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme;
+  };
+  applyTheme();
+  $('#theme-btn').addEventListener('click', () => {
+    ti = (ti + 1) % THEMES.length;
+    applyTheme();
+    try { localStorage.setItem(CONFIG.storageKey + ':theme', THEMES[ti] || ''); } catch (e) {}
+    toast(['시스템 테마', '라이트 모드', '다크 모드'][ti]);
+  });
+}
+
+function bindValues() {
+  $('#income').value = state.income ? fmt(state.income) : '';
+  $('#note').value = state.note;
+  setRate(state.rate);
+}
+
+/* =========================================================
+   7) 이미지 저장 — 입력칸을 텍스트로 바꿔 캡처 (모바일 값 누락 방지)
+   ========================================================= */
+function saveImage() {
+  const btn = $('#btn-image');
+  if (typeof html2canvas !== 'function') { toast('이미지 모듈을 불러오지 못했어요'); return; }
+  document.activeElement?.blur?.();
+  btn.disabled = true;
+  btn.textContent = '만드는 중…';
+
+  const sheet = $('#sheet');
+  const bg = getComputedStyle(sheet).backgroundColor;
+
+  html2canvas(sheet, {
+    scale: 2,
+    backgroundColor: bg,
+    logging: false,
+    onclone: doc => {
+      doc.getElementById('sheet').classList.add('capturing');
+      const originals = document.querySelectorAll('#sheet input:not([type=range]), #sheet textarea');
+      const clones = doc.querySelectorAll('#sheet input:not([type=range]), #sheet textarea');
+      clones.forEach((c, i) => {
+        const o = originals[i];
+        const el = doc.createElement(c.tagName === 'TEXTAREA' ? 'div' : 'span');
+        el.className = c.className;
+        el.textContent = o ? o.value : c.value;
+        const cs = getComputedStyle(o || c);
+        Object.assign(el.style, {
+          display: c.tagName === 'TEXTAREA' ? 'block' : 'inline-block',
+          width: cs.width, minHeight: cs.height,
+          textAlign: cs.textAlign, whiteSpace: c.tagName === 'TEXTAREA' ? 'pre-wrap' : 'nowrap',
+          overflow: 'hidden', wordBreak: 'break-word',
+        });
+        c.replaceWith(el);
+      });
+    },
+  }).then(canvas => {
+    const d = new Date();
+    const stamp = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const a = document.createElement('a');
+    a.download = `소비점검_${stamp}.png`;
+    a.href = canvas.toDataURL('image/png');
+    a.click();
+    toast('이미지를 저장했어요');
+  }).catch(err => {
+    console.error(err);
+    toast('저장에 실패했어요. 다시 시도해주세요');
+  }).finally(() => {
+    btn.disabled = false;
+    btn.textContent = '이미지로 저장';
+  });
+}
+
+/* =========================================================
+   시작
+   ========================================================= */
+bindStatic();
+renderGroups();
+update();
+</script>
+</body>
+</html>
